@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://glasford-preview-1-nerb.vercel.app/sitemap.xml
+Sitemap: https://glasfordtreetrimming.com/sitemap.xml
