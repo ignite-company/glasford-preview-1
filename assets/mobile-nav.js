@@ -20,6 +20,32 @@
   // Hosted email relay. First-time delivery requires the recipient to activate the form.
   const quoteEndpoint="https://formsubmit.co/ajax/glasfordsmith1977@gmail.com";
   const quoteCc="asher.igniteco@gmail.com";
+  // Keep lead attribution through internal navigation, without storing form data.
+  function visitSource(){
+    const q=new URLSearchParams(location.search);
+    const source=(q.get("utm_source")||"").toLowerCase();
+    const medium=(q.get("utm_medium")||"").toLowerCase();
+    const safe=/^[a-z0-9_-]{1,48}$/;
+    let ref="";
+    try{ref=new URL(document.referrer).hostname.toLowerCase();}catch{}
+    const external=ref&&ref!==location.hostname;
+    const tag=safe.test(source)?source:"";
+    let context={landing_page:location.pathname,visit_source:tag+(tag&&safe.test(medium)?" / "+medium:"")||(!external?"Direct / unknown":/(^|\.)google\.[a-z.]+$/.test(ref)?"Google referral":ref)};
+    try{
+      const previous=sessionStorage.getItem("glasford.visit-source");
+      if(!tag&&!external&&previous)context=JSON.parse(previous);
+      else sessionStorage.setItem("glasford.visit-source",JSON.stringify(context));
+    }catch{}
+    return context;
+  }
+  const visit=visitSource();
+  function trackLead(eventName){
+    (window.dataLayer=window.dataLayer||[]).push({event:eventName,page_path:location.pathname,landing_page:visit.landing_page,visit_source:visit.visit_source});
+  }
+  document.addEventListener("click",function(event){
+    if(event.target.closest('a[href^="tel:"]'))trackLead("phone_click");
+  },true);
+
   document.querySelectorAll(".site-nav > a.site-logo-link, .inner-nav-row > a.site-logo-link").forEach(function(link){
     link.classList.add("gl-brand-wordmark");
     link.setAttribute("href","/");
@@ -217,6 +243,8 @@
           project_notes:answers.notes||"None supplied",
           contact_consent:answers.consent?"Yes":"No",
           source:"Glasford website estimate form",
+          visit_source:visit.visit_source,
+          landing_page:visit.landing_page,
           submitted_at:new Date().toISOString(),
           page:location.href
         })});
@@ -226,7 +254,7 @@
           busy=false;showResult(false,true);return;
         }
         if(!res.ok||String(data.success).toLowerCase()!=="true")throw new Error("Submission was not accepted");
-        busy=false;showResult(true);
+        busy=false;trackLead("estimate_request");showResult(true);
       }catch(err){
         busy=false;next.disabled=false;next.textContent="Try sending again →";
         showError("Your request could not be confirmed. Please try again or call (954) 832-2425.");
@@ -261,7 +289,7 @@
   // A prominent CTA is available throughout long service and area pages.
   const floating=document.createElement("button");
   floating.type="button";floating.className="glq-floating-cta";
-  floating.textContent="Get a free estimate ↗";
+  floating.textContent="Get a Free Estimate ↗";
   floating.setAttribute("aria-label","Open free estimate quiz");
   floating.addEventListener("click",openQuiz);
   document.body.appendChild(floating);

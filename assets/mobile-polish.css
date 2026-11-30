@@ -538,3 +538,17 @@ body.glq-locked .gl-call-sticky{display:none}
 @media(max-width:580px){
   .gl-brand-copy .gl-brand-top .gl-brand-top-rest{margin-left:-4px!important}
 }
+
+/* High-intent landing pages: keep both contact paths visible and easy to tap. */
+.gl-hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;margin-top:22px}
+.gl-hero-actions .btn,.gl-hero-actions .pill,.gl-primary-call{display:inline-flex;min-height:48px;align-items:center;justify-content:center;gap:8px;margin:0;text-align:center;line-height:1.2}
+.gl-primary-call{padding:10px 15px;border:1px solid #73957c;border-radius:99px;background:#f5f8f1;color:#204831;font:800 14px/1.2 "DM Sans",Arial,sans-serif;text-decoration:none}
+.gl-primary-call:hover{background:#e2efdc}
+.gl-primary-call:focus-visible,.gl-hero-actions a:focus-visible{outline:3px solid #9d7030;outline-offset:3px}
+.gl-hero-actions + .gl-hero-call{display:none}
+@media(max-width:580px){
+  .p2 .hero:has(.gl-hero-actions) h1{font-size:clamp(34px,9.5vw,47px)!important;line-height:1.04!important}
+  .gl-hero-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:16px}
+  .gl-hero-actions .btn,.gl-hero-actions .pill,.gl-primary-call{padding:9px 6px;font-size:12px;white-space:normal}
+  .p2 .hero .gl-hero-actions .gl-explore{grid-column:1/-1;margin:0;justify-self:center}
+}
