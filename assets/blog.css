@@ -1,0 +1,22 @@
+.gl-blog-intro .shell{max-width:1120px}
+.gl-blog-intro h1{max-width:720px;margin-bottom:16px}
+.gl-blog-intro p{max-width:610px}
+.gl-blog-index{padding-top:38px}
+.gl-blog-grid.growth-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:1120px;margin:auto;gap:26px}
+.gl-blog-grid .growth-card img{width:100%;height:auto;aspect-ratio:1.85;object-fit:cover;display:block}
+.gl-blog-grid .growth-card-body{display:flex;flex:1;flex-direction:column;padding:26px}
+.gl-blog-grid .growth-card-body h2{font-size:clamp(24px,3.3vw,35px);line-height:1.14;margin:10px 0}
+.gl-blog-grid .growth-card-body h2 a{color:inherit;font-size:inherit;font-weight:inherit;line-height:inherit}
+.gl-blog-read{margin-top:auto;align-self:flex-start;padding:8px 0 2px}
+.gl-blog-archive{max-width:1120px;margin:28px auto 0}
+.gl-blog-copy{max-width:750px;line-height:1.75}
+.gl-blog-copy h2{font-size:clamp(26px,4vw,38px)}
+.gl-blog-copy .bullet-list{max-width:none}
+.gl-blog-copy a{text-decoration:underline;text-underline-offset:3px}
+.gl-blog-byline{font-size:13px!important}
+@media(max-width:640px){
+  .gl-blog-grid.growth-grid{grid-template-columns:1fr;gap:20px}
+  .gl-blog-index{padding-top:24px}
+  .gl-blog-grid .growth-card-body{padding:19px}
+  .gl-blog-post-hero .hero-image{height:clamp(225px,65vw,320px)!important}
+}
