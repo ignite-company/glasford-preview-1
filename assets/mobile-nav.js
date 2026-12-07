@@ -1,3 +1,13 @@
+/* Expose Reviews in the shared navigation on inner pages. */
+document.querySelectorAll('.inner-nav-links, .inner-nav .menu-list').forEach(function(nav) {
+  if (nav.querySelector('a[href="/reviews/"]')) return;
+  const link = document.createElement('a');
+  link.href = '/reviews/';
+  link.textContent = 'Reviews';
+  const after = nav.querySelector('a[href="/blog/"]');
+  if (after) after.after(link); else nav.appendChild(link);
+});
+
 (function(){
   const menus=Array.from(document.querySelectorAll(".gl-mobile-menu,.inner-nav .menu"));
   document.addEventListener("pointerdown",function(event){
