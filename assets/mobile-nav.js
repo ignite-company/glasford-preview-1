@@ -27,9 +27,7 @@ document.querySelectorAll('.inner-nav-links, .inner-nav .menu-list').forEach(fun
 (function(){
   "use strict";
   const businessName="Glasford Tree Trimming and Removal";
-  // Hosted email relay. First-time delivery requires the recipient to activate the form.
-  const quoteEndpoint="https://formsubmit.co/ajax/glasfordsmith1977@gmail.com";
-  const quoteCc="asher.igniteco@gmail.com";
+  const quoteEndpoint="https://ujvuqbgheewbyvfusqvz.supabase.co/functions/v1/glasford-quote-intake";
   // Keep lead attribution through internal navigation, without storing form data.
   function visitSource(){
     const q=new URLSearchParams(location.search);
@@ -49,6 +47,10 @@ document.querySelectorAll('.inner-nav-links, .inner-nav .menu-list').forEach(fun
     return context;
   }
   const visit=visitSource();
+  if(location.pathname==="/contact/") {
+    const notice=Array.from(document.querySelectorAll("p.notice")).find(p=>p.textContent.includes("does not currently have a connected inquiry form"));
+    if(notice) notice.textContent="Use the free estimate form to tell us about your project, or call (954) 832-2425.";
+  }
   function trackLead(eventName){
     (window.dataLayer=window.dataLayer||[]).push({event:eventName,page_path:location.pathname,landing_page:visit.landing_page,visit_source:visit.visit_source});
   }
@@ -102,7 +104,7 @@ document.querySelectorAll('.inner-nav-links, .inner-nav .menu-list').forEach(fun
     {key:"location",title:"Where is the property?",description:"We serve Port St. Lucie, West Palm Beach, and nearby areas. We'll confirm availability for your address."},
     {key:"contact",title:"Where can we reach you?",description:"Share your details and any helpful notes about the project."}
   ];
-  let current=0,answers={},busy=false,lastFocus=null;
+  let current=0,answers={},busy=false,lastFocus=null,requestId=null;
   const overlay=document.createElement("div");
   overlay.className="glq-overlay";
   overlay.hidden=true;
@@ -138,7 +140,7 @@ document.querySelectorAll('.inner-nav-links, .inner-nav .menu-list').forEach(fun
     stepLabel.textContent="Step "+(current+1)+" of "+questions.length;
     fill.style.width=(((current+1)/questions.length)*100)+"%";
     showError("");back.hidden=current===0;
-    next.disabled=false;next.textContent=current===questions.length-1?(quoteEndpoint?"Send my request →":"Preview my request →"):"Continue →";
+    next.disabled=false;next.textContent=current===questions.length-1?"Send my request →":"Continue →";
     if(q.options){
       fields.innerHTML='<div class="glq-options" role="radiogroup" aria-label="'+escapeHTML(q.title)+'">'+q.options.map(function(item){
         const selected=answers[q.key]===item;
@@ -168,7 +170,7 @@ document.querySelectorAll('.inner-nav-links, .inner-nav .menu-list').forEach(fun
     if(priorResult)priorResult.remove();
     [title,intro,fields,error].forEach(function(el){el.hidden=false;});
     form.querySelector(".glq-actions").hidden=false;
-    current=0;answers={};busy=false;render();
+    current=0;answers={};busy=false;requestId=null;render();
     overlay.hidden=false;document.body.classList.add("glq-locked");
     document.querySelectorAll(".gl-mobile-menu[open],.inner-nav .menu[open]").forEach(function(m){m.open=false;});
     overlay.querySelector(".glq-close").focus();
@@ -191,7 +193,7 @@ document.querySelectorAll('.inner-nav-links, .inner-nav .menu-list').forEach(fun
     const result=document.createElement("div");result.className="glq-finish";content.appendChild(result);
     const symbol=document.createElement("div");symbol.className="glq-finish-icon";symbol.textContent=sent?"✓":activationPending?"!":"✳";
     const h=document.createElement("h2");h.id="glq-heading";h.textContent=sent?"Thank you! Your request was sent.":activationPending?"Request recorded, email activation pending":"Your quote details are ready";
-    const p=document.createElement("p");p.textContent=sent?"Your information has been accepted for delivery to Glasford. Glasford will review your request and follow up.":activationPending?"The email notification service is waiting for Glasford to activate this form. For immediate assistance, please call (954) 832-2425.":"This is a site preview. Your request has not been sent because the form has no connected submission destination yet.";
+    const p=document.createElement("p");p.textContent=sent?"We received your estimate request. For immediate help, call Glasford at (954) 832-2425.":activationPending?"The email notification service is waiting for Glasford to activate this form. For immediate assistance, please call (954) 832-2425.":"This is a site preview. Your request has not been sent because the form has no connected submission destination yet.";
     result.append(symbol,h,p);
     if(activationPending){
       const call=document.createElement("a");call.href="tel:+19548322425";call.textContent="Call Glasford: (954) 832-2425";call.className="glq-primary";call.style.display="inline-flex";call.style.marginTop="12px";result.appendChild(call);
@@ -228,43 +230,36 @@ document.querySelectorAll('.inner-nav-links, .inner-nav .menu-list').forEach(fun
     if(q.key==="location"&&!/^\d{5}$/.test(answers.zip||"")){showError("Enter a valid five-digit ZIP code.");fields.querySelector("#glq-zip").focus();return;}
     if(q.key==="contact"){
       if(!(answers.name||"").trim()){showError("Enter your name.");fields.querySelector("#glq-name").focus();return;}
-      if((answers.phone||"").replace(/\D/g,"").length<10){showError("Enter a valid phone number.");fields.querySelector("#glq-phone").focus();return;}
+      if(!/^1?\d{10}$/.test((answers.phone||"").replace(/\D/g,""))){showError("Enter a valid phone number.");fields.querySelector("#glq-phone").focus();return;}
       const email=answers.email||"";
       if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showError("Enter a valid email, or leave it blank.");fields.querySelector("#glq-email").focus();return;}
       if(!answers.consent){showError("Please confirm that we can contact you about your request.");fields.querySelector("#glq-consent").focus();return;}
       busy=true;next.disabled=true;next.textContent="Sending…";
       try{
-        const res=await fetch(quoteEndpoint,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({
-          _subject:"New Glasford Website Estimate Request",
-          _cc:quoteCc,
-          _template:"table",
-          _captcha:"false",
-          _honey:form.querySelector("#glq-honey")?.value||"",
-          _url:location.href,
-          _replyto:answers.email||"",
+        requestId=requestId||crypto.randomUUID();
+        const res=await fetch(quoteEndpoint,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},signal:AbortSignal.timeout(15000),body:JSON.stringify({
+          request_id:requestId,
+          honeypot:form.querySelector("#glq-honey")?.value||"",
           name:answers.name,
           phone:answers.phone,
-          email:answers.email||"Not supplied",
+          email:answers.email||"",
           service:answers.service,
           project_size:answers.size,
           desired_timing:answers.timing,
           zip_code:answers.zip,
-          city:answers.city,
-          project_notes:answers.notes||"None supplied",
-          contact_consent:answers.consent?"Yes":"No",
-          source:"Glasford website estimate form",
-          visit_source:visit.visit_source,
-          landing_page:visit.landing_page,
-          submitted_at:new Date().toISOString(),
-          page:location.href
+          city:answers.city||"",
+          project_notes:answers.notes||"",
+          contact_consent:answers.consent,
+          visit_source:visit?.visit_source||"",
+          landing_page:visit?.landing_page||"",
+          page_path:location.pathname
         })});
         const data=await res.json();
-        const providerMessage=String(data.message||"");
-        if(/activat|confirm.*(email|form)/i.test(providerMessage)){
-          busy=false;showResult(false,true);return;
+        if(!res.ok||data.success!==true)throw new Error("Submission was not accepted");
+        busy=false;showResult(true);
+        if(!(answers.name==="Ignite Co Website Form QA" && answers.phone.replace(/\D/g,"")==="7725550100")){
+          try{trackLead("estimate_request");}catch{}
         }
-        if(!res.ok||String(data.success).toLowerCase()!=="true")throw new Error("Submission was not accepted");
-        busy=false;trackLead("estimate_request");showResult(true);
       }catch(err){
         busy=false;next.disabled=false;next.textContent="Try sending again →";
         showError("Your request could not be confirmed. Please try again or call (954) 832-2425.");
